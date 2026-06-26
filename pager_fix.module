@@ -1,0 +1,137 @@
+<?php
+/**
+ * @file
+ *
+ * Hooks and functions for Pager Fix
+ */
+
+/**
+ * Implements hook_config_info().
+ */
+function pager_fix_config_info() {
+  $config_info = array(
+    'pager_fix.settings' => array(
+      'label' => t('Pager Fix Settings'),
+      'group' => t('Configuration'),
+    ),
+  );
+  return $config_info;
+}
+
+/**
+ * Implements hook_permission().
+ */
+function pager_fix_permission() {
+  $permissions = array(
+    'administer pager fix' => array(
+      'title' => t('Administer Pager Fix Settings'),
+    ),
+  );
+  return $permissions;
+}
+
+/**
+ * Implements hook_menu().
+ */
+function pager_fix_menu() {
+  $items = array(
+    'admin/config/user-interface/pager-fix' => array(
+      'title' => t('Pager Fix'),
+      'description' => t('Exclude Pager Fix from paths with AJAX pagers'),
+      'page callback' => 'backdrop_get_form',
+      'page arguments' => array('pager_fix_admin_form'),
+      'access arguments' => array('administer pager fix'),
+      'type' => MENU_NORMAL_ITEM,
+    ),
+  );
+  return $items;
+}
+
+/**
+ * Admin Form callback.
+ */
+function pager_fix_admin_form($form, &$form_state) {
+
+  // Add a title to the form.
+  backdrop_set_title(t("Pager Fix Settings"));
+
+  // Define the config for the form.
+  $config_name = 'pager_fix.settings';
+  $config = config($config_name);
+  $form['#config'] = $config_name;
+
+  // Add help text to explain why exclude paths may be needed.
+  $form['help'] = array(
+    '#type' => 'help',
+    '#markup' => t('Pager Fix will work with the full pager to ensure the page parameter in the URL matches the active number on the pager. This will not work well with AJAX Views with a full pager and most modules that offer alternative pager experiences. Exclude any paths that will or may contain AJAX views to ensure correct operation of those pagers.'),
+  );
+
+  // Provide a text area to enter paths and path patterns.
+  $form['exclude_paths'] = array(
+    '#type' => 'textarea',
+    '#title' => t('Exclude Paths'),
+    '#default_value' => implode(PHP_EOL, $config->get('exclude_paths') ?? []),
+    '#description' => t("Enter one path or pattern per line to exclude from Pager Fix. The '*' character is a wildcard. Example paths are '<em>blog</em>' for the blog page and '<em>blog/*</em>' for every personal blog. '<em>&lt;front&gt;</em>' is the front page."),
+  );
+
+  // Add an additional submit handler to convert the contents of the pages
+  // text area to an array before saving to configuration.
+  $form['#submit'][] = 'pager_fix_exclude_paths_array';
+
+  // Use the default Backdrop system settings form handler.
+  $form = system_settings_form($form);
+
+  return $form;
+}
+
+/**
+ * Convert the text box contents of exclude_paths to an array.
+ */
+function pager_fix_exclude_paths_array($form, &$form_state) {
+  $form_state['values']['exclude_paths'] = preg_split("/\r\n|\n|\r/", $form_state['values']['exclude_paths']);
+}
+
+/**
+ * Implements hook_url_outbound_alter().
+ */
+function pager_fix_url_outbound_alter(&$path, array &$options, $original_path) {
+  // Get the alias for path.
+  $alias_path = backdrop_get_path_alias($path);
+
+  // Get the config to see if this path is excluded from pager fix.
+  $exclude_paths = config_get('pager_fix.settings', 'exclude_paths');
+  $check_path = FALSE;
+
+  if (!empty($exclude_paths)) {
+    $pattern = implode(PHP_EOL, $exclude_paths);
+    $check_path = backdrop_match_path($alias_path, $pattern);
+  }
+
+  // If it is not excluded then check for the page query parameter in the URL.
+  if (!$check_path && isset($options['query']['page'])) {
+    // Add 1 to the page query value to match the pager number.
+    $options['query']['page'] = $options['query']['page'] + 1;
+  }
+
+}
+
+/**
+ * Implements hook_url_inbound_alter().
+ */
+function pager_fix_url_inbound_alter(&$path, $original_path, $path_language) {
+  // Get the alias for path.
+  $alias_path = backdrop_get_path_alias($path);
+  // Get the config to see if this path is excluded from pager fix.
+  $exclude_paths = config_get('pager_fix.settings', 'exclude_paths');
+  $check_path = FALSE;
+  if (!empty($exclude_paths)) {
+    $pattern = implode(PHP_EOL, $exclude_paths);
+    $check_path = backdrop_match_path($alias_path, $pattern);
+  }
+
+  // If it is not excluded then check for the page query parameter in the URL.
+  if (!$check_path && isset($_GET['page'])) {
+    // Subtract 1 from the page query value to match the system page number.
+    $_GET['page']--;
+  }
+}

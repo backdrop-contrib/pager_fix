@@ -1,0 +1,14 @@
+name = Pager Fix
+description = Makes the page in the URL match the number of the active page in the pager.
+backdrop = 1.x
+type = module
+
+maintainers[yorkshire-pudding] = Martin Price
+
+package = User Interface
+tags[] = Search
+tags[] = Views
+tags[] = Comments
+tags[] = Site Navigation
+tags[] = Pager
+tags[] = System Horizons
