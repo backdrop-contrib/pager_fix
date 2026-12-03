@@ -100,8 +100,12 @@ function pager_fix_url_outbound_alter(&$path, array &$options, $original_path) {
 
   // Get the config to see if this path is excluded from pager fix.
   $exclude_paths = config_get('pager_fix.settings', 'exclude_paths');
-  $check_path = FALSE;
 
+  // Allow other modules to set their own exclude paths or even unset a path.
+  backdrop_alter('pager_fix_exclude_paths', $exclude_paths);
+
+  // Check if the path matches an exclude paths pattern.
+  $check_path = FALSE;
   if (!empty($exclude_paths)) {
     $pattern = implode(PHP_EOL, $exclude_paths);
     $check_path = backdrop_match_path($alias_path, $pattern);
@@ -123,6 +127,11 @@ function pager_fix_url_inbound_alter(&$path, $original_path, $path_language) {
   $alias_path = backdrop_get_path_alias($path);
   // Get the config to see if this path is excluded from pager fix.
   $exclude_paths = config_get('pager_fix.settings', 'exclude_paths');
+
+  // Allow other modules to set their own exclude paths or even unset a path.
+  backdrop_alter('pager_fix_exclude_paths', $exclude_paths);
+
+  // Check if the path matches an exclude paths pattern.
   $check_path = FALSE;
   if (!empty($exclude_paths)) {
     $pattern = implode(PHP_EOL, $exclude_paths);
