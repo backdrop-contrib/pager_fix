@@ -30,6 +30,10 @@ necessary.
 - Navigate to the settings at:
   (`admin/config/user-interface/pager-fix`).
 - Enter any paths or path patterns you wish to exclude from Pager Fix
+- Other modules can implement `hook_pager_fix_exclude_paths_alter` to add
+entries or even remove entries (unsure of any use cases for removing entries but
+it is possible) from the list of excluded paths. See `pager_fix.api.php` for an
+example.
 
 Issues
 ------

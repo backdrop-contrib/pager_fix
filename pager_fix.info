@@ -4,6 +4,7 @@ backdrop = 1.x
 type = module
 
 maintainers[yorkshire-pudding] = Martin Price
+configure = admin/config/user-interface/pager-fix
 
 package = User Interface
 tags[] = Search
